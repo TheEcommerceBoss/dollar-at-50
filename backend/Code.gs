@@ -30,7 +30,23 @@ function setup() {
 }
 
 function doGet() {
-  return json_({ ok: true, service: 'Dollar @ 50 reservations' });
+  // Reports which version is published and whether the Brevo key is present (never the key itself).
+  return json_({ ok: true, service: 'Dollar @ 50 reservations', version: 4, from: FROM_EMAIL,
+    brevoKey: !!PropertiesService.getScriptProperties().getProperty('BREVO_API_KEY') });
+}
+
+/** Pick this in the dropdown and press Run. The Execution log then says, in plain words, whether Brevo is ready. */
+function checkBrevo() {
+  var props = PropertiesService.getScriptProperties().getProperties();
+  var key = props.BREVO_API_KEY;
+  if (!key) {
+    Logger.log('PROBLEM: no script property named BREVO_API_KEY. Properties found: ' + (Object.keys(props).join(', ') || 'none'));
+    return;
+  }
+  if (key !== key.trim()) Logger.log('WARNING: the key has spaces around it. Delete the property and paste the key again.');
+  var res = UrlFetchApp.fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': key.trim() }, muteHttpExceptions: true });
+  if (res.getResponseCode() === 200) Logger.log('OK: Brevo accepted the key. Now publish a New version under Deploy > Manage deployments.');
+  else Logger.log('PROBLEM: Brevo answered ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
 }
 
 function doPost(e) {
@@ -105,7 +121,7 @@ function trySend_(name, email, seats, code) {
   var problem = '';
 
   // 1. Brevo, sending from the event's own address.
-  var key = PropertiesService.getScriptProperties().getProperty('BREVO_API_KEY');
+  var key = (PropertiesService.getScriptProperties().getProperty('BREVO_API_KEY') || '').trim();
   if (key) {
     try {
       var body = SITE_URL ? html.replace('cid:card', SITE_URL + '/assets/img/invite-card.jpg')
