@@ -7,7 +7,7 @@
 
 // The public address of the invitation website, no trailing slash.
 // Example: 'https://dollarat50.netlify.app'
-var SITE_URL = 'https://theecommerceboss.github.io/dollar-at-50';
+var SITE_URL = 'https://www.dollar-at-50.online';
 
 var SENDER_NAME = 'Dollar @ 50';
 var REPLY_TO = '';            // optional: an address guests can reply to
