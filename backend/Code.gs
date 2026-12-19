@@ -10,6 +10,9 @@
 var SITE_URL = 'https://www.dollar-at-50.online';
 
 var SENDER_NAME = 'Dollar @ 50';
+// Emails go out from this address through Brevo once the script property BREVO_API_KEY is set
+// (Project Settings > Script properties). Without the key, or if Brevo fails, Gmail is used instead.
+var FROM_EMAIL = 'rsvp@dollar-at-50.online';
 var REPLY_TO = '';            // optional: an address guests can reply to
 var MAX_SEATS_PER_BOOKING = 4;
 var MAX_TOTAL_SEATS = 0;      // 0 = no limit. Set a number to close reservations when full.
@@ -86,7 +89,7 @@ function sendPending() {
   var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADERS.length).getValues();
   for (var i = 0; i < rows.length; i++) {
     if (String(rows[i][7]).indexOf('SENT') === 0) continue;
-    if (MailApp.getRemainingDailyQuota() < 1) return;
+    if (!PropertiesService.getScriptProperties().getProperty('BREVO_API_KEY') && MailApp.getRemainingDailyQuota() < 1) return;
     var status = trySend_(String(rows[i][2]), String(rows[i][3]), Number(rows[i][5]) || 1, String(rows[i][1]));
     sheet.getRange(i + 2, 8).setValue(status);
   }
@@ -95,9 +98,34 @@ function sendPending() {
 /* ------------------------------------------------------------------ helpers */
 
 function trySend_(name, email, seats, code) {
+  var stamp = function () { return Utilities.formatDate(new Date(), 'Africa/Lagos', 'dd MMM HH:mm'); };
+  var subject = 'Your seat is reserved: Dollar @ 50';
+  var html = emailHtml_(name, seats, code);
+  var text = emailText_(name, seats, code);
+  var problem = '';
+
+  // 1. Brevo, sending from the event's own address.
+  var key = PropertiesService.getScriptProperties().getProperty('BREVO_API_KEY');
+  if (key) {
+    try {
+      var body = SITE_URL ? html.replace('cid:card', SITE_URL + '/assets/img/invite-card.jpg')
+                          : html.replace(/<tr id="card">[\s\S]*?<\/tr>/, '');
+      var payload = { sender: { name: SENDER_NAME, email: FROM_EMAIL }, to: [{ email: email, name: name }],
+        subject: subject, htmlContent: body, textContent: text };
+      if (REPLY_TO) payload.replyTo = { email: REPLY_TO };
+      var res = UrlFetchApp.fetch('https://api.brevo.com/v3/smtp/email', { method: 'post', contentType: 'application/json',
+        headers: { 'api-key': key }, payload: JSON.stringify(payload), muteHttpExceptions: true });
+      if (res.getResponseCode() >= 200 && res.getResponseCode() < 300) return 'SENT ' + stamp() + ' (' + FROM_EMAIL + ')';
+      problem = 'Brevo ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 60);
+    } catch (err) {
+      problem = 'Brevo ' + String(err.message || err).slice(0, 60);
+    }
+  }
+
+  // 2. Gmail, as the fallback (or the only route when no Brevo key is set).
   try {
-    if (MailApp.getRemainingDailyQuota() < 1) return 'PENDING (daily email limit reached)';
-    var options = { name: SENDER_NAME, htmlBody: emailHtml_(name, seats, code) };
+    if (MailApp.getRemainingDailyQuota() < 1) return 'PENDING (daily email limit reached' + (problem ? '; ' + problem : '') + ')';
+    var options = { name: SENDER_NAME, htmlBody: html };
     if (REPLY_TO) options.replyTo = REPLY_TO;
     if (SITE_URL) {
       try {
@@ -108,8 +136,8 @@ function trySend_(name, email, seats, code) {
       } catch (ignore) {}
     }
     if (!options.inlineImages) options.htmlBody = options.htmlBody.replace(/<tr id="card">[\s\S]*?<\/tr>/, '');
-    MailApp.sendEmail(email, 'Your seat is reserved: Dollar @ 50', emailText_(name, seats, code), options);
-    return 'SENT ' + Utilities.formatDate(new Date(), 'Africa/Lagos', 'dd MMM HH:mm');
+    MailApp.sendEmail(email, subject, text, options);
+    return 'SENT ' + stamp() + (key ? ' (Gmail fallback; ' + problem + ')' : '');
   } catch (err) {
     return 'PENDING (' + String(err.message || err).slice(0, 80) + ')';
   }
