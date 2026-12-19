@@ -43,8 +43,8 @@ section[id],main{scroll-margin-top:70px}
 .gate-l{left:0;border-right:1px solid var(--line)}
 .gate-r{right:0;border-left:1px solid var(--line);background:radial-gradient(120% 90% at 0 50%,#1d1a10,#0b0a07 70%)}
 .gate-inner{position:relative;padding:24px;transition:opacity .5s,transform .6s}
-.seal{width:118px;height:118px;border-radius:50%;margin:0 auto 34px;display:grid;place-items:center;border:1px solid var(--gold);box-shadow:0 0 0 8px rgba(201,164,92,.08),0 0 60px rgba(201,164,92,.25);animation:pulse 3.2s ease-in-out infinite}
-.seal span{font:900 52px/1 var(--display);background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.seal{width:118px;height:118px;border-radius:50%;background:#0f0d09;margin:0 auto 34px;display:grid;place-items:center;border:1px solid var(--gold);box-shadow:0 0 0 8px rgba(201,164,92,.08),0 0 60px rgba(201,164,92,.25);animation:pulse 3.2s ease-in-out infinite}
+.seal span{display:inline-block;padding:.12em .1em .16em;font:900 52px/1.25 var(--display);font-variant-numeric:lining-nums;background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .gate-title{font:500 clamp(46px,9vw,92px)/1.05 var(--serif);margin:18px 0 40px}
 .gate-title i{font:400 .8em var(--script);color:var(--gold-hi);padding:0 .08em}
 .gate.open .gate-l{transform:translateX(-101%)}
